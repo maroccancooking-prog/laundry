@@ -33,7 +33,7 @@ import {
   creerCommande,
   encaisserPaiement,
 } from '@/lib/api';
-import { ArticlePickerButton, ArticlePickerModal } from '@/components/ArticlePicker';
+import { ArticlePhotoGrid } from '@/components/ArticlePicker';
 import { Article, Client, LigneDraft, Prestation, RecuCarnet, Tarif } from '@/lib/types';
 import { formatMAD } from '@/lib/format';
 import { Page } from '@/components/Navigation';
@@ -41,7 +41,6 @@ import { Ticket } from '@/components/Ticket';
 
 export function Depot({ setPage }: { setPage: (p: Page) => void }) {
   const [articles, setArticles] = useState<Article[]>([]);
-  const [pickingIdx, setPickingIdx] = useState<number | null>(null);
   const [prestations, setPrestations] = useState<Prestation[]>([]);
   const [tarifs, setTarifs] = useState<Tarif[]>([]);
   const [loading, setLoading] = useState(true);
@@ -428,21 +427,10 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
               <div className="space-y-3">
                 {lignes.map((l, idx) => (
                   <div key={idx} className="rounded-xl border border-slate-200 p-3 space-y-3">
-                    <div className="flex items-start gap-2">
-                      <div className="grid grid-cols-2 gap-2 flex-1">
-                        <ArticlePickerButton
-                          article={articles.find((a) => a.id === l.article_id)}
-                          onClick={() => setPickingIdx(idx)}
-                        />
-                        <Select
-                          value={l.prestation_id}
-                          onChange={(e) => modifierLigne(idx, { prestation_id: e.target.value })}
-                        >
-                          {prestations.map((p) => (
-                            <option key={p.id} value={p.id}>{p.nom}</option>
-                          ))}
-                        </Select>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-slate-800">
+                        {articles.find((a) => a.id === l.article_id)?.nom ?? 'Article'}
+                      </span>
                       <button
                         onClick={() => supprimerLigne(idx)}
                         className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
@@ -450,6 +438,19 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
+                    <ArticlePhotoGrid
+                      articles={articles}
+                      selectedId={l.article_id}
+                      onSelect={(a) => modifierLigne(idx, { article_id: a.id })}
+                    />
+                    <Select
+                      value={l.prestation_id}
+                      onChange={(e) => modifierLigne(idx, { prestation_id: e.target.value })}
+                    >
+                      {prestations.map((p) => (
+                        <option key={p.id} value={p.id}>{p.nom}</option>
+                      ))}
+                    </Select>
                     <div className="grid grid-cols-3 gap-2 items-end">
                       <Input
                         label="Qté"
@@ -577,18 +578,6 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
             setClient(c);
             setShowNewClient(false);
           }}
-        />
-      )}
-
-      {pickingIdx !== null && lignes[pickingIdx] && (
-        <ArticlePickerModal
-          articles={articles}
-          selectedId={lignes[pickingIdx].article_id}
-          onSelect={(a) => {
-            modifierLigne(pickingIdx, { article_id: a.id });
-            setPickingIdx(null);
-          }}
-          onClose={() => setPickingIdx(null)}
         />
       )}
 
