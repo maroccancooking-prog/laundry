@@ -1,5 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import {
+  fetchCouleursPersonnalisees,
+  creerCouleurPersonnalisee,
+  supprimerCouleurPersonnalisee,
+  CouleurPersonnalisee,
+} from '@/lib/api';
 
 export const COULEURS: { nom: string; hex: string }[] = [
   { nom: 'Blanc', hex: '#FFFFFF' },
@@ -21,9 +27,11 @@ export const COULEURS: { nom: string; hex: string }[] = [
 ];
 
 function CustomColorForm({
+  saving,
   onConfirm,
   onCancel,
 }: {
+  saving: boolean;
   onConfirm: (nom: string, hex: string) => void;
   onCancel: () => void;
 }) {
@@ -48,10 +56,10 @@ function CustomColorForm({
       <button
         type="button"
         onClick={() => nom.trim() && onConfirm(nom.trim(), hex)}
-        disabled={!nom.trim()}
+        disabled={!nom.trim() || saving}
         className="rounded-md bg-teal-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-40"
       >
-        Ajouter
+        {saving ? '...' : 'Ajouter'}
       </button>
       <button
         type="button"
@@ -73,9 +81,41 @@ export function ColorPalette({
   onSelect: (couleur: string) => void;
 }) {
   const [showCustom, setShowCustom] = useState(false);
-  const [customs, setCustoms] = useState<{ nom: string; hex: string }[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [customs, setCustoms] = useState<CouleurPersonnalisee[]>([]);
 
-  const customSelection = customs.find((c) => c.nom === selected);
+  useEffect(() => {
+    fetchCouleursPersonnalisees()
+      .then(setCustoms)
+      .catch(() => setCustoms([]));
+  }, []);
+
+  async function ajouterCustom(nom: string, hex: string) {
+    setSaving(true);
+    try {
+      const c = await creerCouleurPersonnalisee(nom, hex);
+      setCustoms((prev) => {
+        const others = prev.filter((x) => x.nom !== c.nom);
+        return [...others, c];
+      });
+      onSelect(c.nom);
+      setShowCustom(false);
+    } catch {
+      setShowCustom(false);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function retirerCustom(c: CouleurPersonnalisee) {
+    setCustoms((prev) => prev.filter((x) => x.id !== c.id));
+    if (selected === c.nom) onSelect('');
+    try {
+      await supprimerCouleurPersonnalisee(c.id);
+    } catch {
+      setCustoms((prev) => [...prev, c]);
+    }
+  }
 
   return (
     <div>
@@ -119,7 +159,7 @@ export function ColorPalette({
           aria-label="Ajouter une couleur personnalisée"
           onClick={() => setShowCustom((v) => !v)}
           className={`flex aspect-square items-center justify-center rounded-md border border-dashed transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
-            showCustom || customSelection
+            showCustom
               ? 'border-teal-600 bg-teal-50 text-teal-700'
               : 'border-slate-300 bg-slate-50 text-slate-400 hover:scale-110 hover:border-slate-400 hover:text-slate-600'
           }`}
@@ -130,13 +170,8 @@ export function ColorPalette({
 
       {showCustom && (
         <CustomColorForm
-          onConfirm={(nom, hex) => {
-            if (!customs.some((c) => c.nom === nom)) {
-              setCustoms((prev) => [...prev, { nom, hex }]);
-            }
-            onSelect(nom);
-            setShowCustom(false);
-          }}
+          saving={saving}
+          onConfirm={ajouterCustom}
           onCancel={() => setShowCustom(false)}
         />
       )}
@@ -147,7 +182,7 @@ export function ColorPalette({
             const isSel = selected === c.nom;
             return (
               <span
-                key={c.nom}
+                key={c.id}
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
                   isSel
                     ? 'border-teal-600 bg-teal-50 text-teal-800'
@@ -169,10 +204,7 @@ export function ColorPalette({
                 <button
                   type="button"
                   aria-label={`Retirer ${c.nom}`}
-                  onClick={() => {
-                    setCustoms((prev) => prev.filter((x) => x.nom !== c.nom));
-                    if (isSel) onSelect('');
-                  }}
+                  onClick={() => retirerCustom(c)}
                   className="text-slate-400 hover:text-rose-600"
                 >
                   <X className="h-3 w-3" />

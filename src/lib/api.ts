@@ -80,6 +80,45 @@ export async function fetchPrestations(): Promise<Prestation[]> {
   return data ?? [];
 }
 
+export interface CouleurPersonnalisee {
+  id: string;
+  nom: string;
+  hex: string;
+}
+
+export async function fetchCouleursPersonnalisees(): Promise<CouleurPersonnalisee[]> {
+  const { data, error } = await supabase
+    .from('couleurs_personnalisees')
+    .select('*')
+    .order('nom');
+  if (error) throw error;
+  return data ?? [];
+}
+
+export async function creerCouleurPersonnalisee(
+  nom: string,
+  hex: string
+): Promise<CouleurPersonnalisee> {
+  const { data, error } = await supabase
+    .from('couleurs_personnalisees')
+    .upsert(
+      { nom, hex },
+      { onConflict: 'nom', ignoreDuplicates: false }
+    )
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function supprimerCouleurPersonnalisee(id: string): Promise<void> {
+  const { error } = await supabase
+    .from('couleurs_personnalisees')
+    .delete()
+    .eq('id', id);
+  if (error) throw error;
+}
+
 export async function fetchTarifs(): Promise<Tarif[]> {
   const { data, error } = await supabase
     .from('tarifs')
