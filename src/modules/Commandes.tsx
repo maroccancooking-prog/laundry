@@ -213,6 +213,7 @@ function CommandeDetail({
                   </div>
                   <div className="text-xs text-slate-500">
                     {l.prestation?.nom}
+                    {l.couleur ? ` · Couleur : ${l.couleur}` : ''}
                     {l.reserves ? ` · Réserves : ${l.reserves}` : ''}
                   </div>
                 </div>

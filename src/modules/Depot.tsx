@@ -34,6 +34,7 @@ import {
   encaisserPaiement,
 } from '@/lib/api';
 import { ArticlePhotoGrid } from '@/components/ArticlePicker';
+import { ColorPalette } from '@/components/ColorPalette';
 import { Article, Client, LigneDraft, Prestation, RecuCarnet, Tarif } from '@/lib/types';
 import { formatMAD } from '@/lib/format';
 import { Page } from '@/components/Navigation';
@@ -170,6 +171,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
         prix_unitaire: prixPour(a.id, p.id),
         quantite: 1,
         reserves: '',
+        couleur: '',
       },
     ]);
   }
@@ -443,14 +445,26 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                       selectedId={l.article_id}
                       onSelect={(a) => modifierLigne(idx, { article_id: a.id })}
                     />
-                    <Select
-                      value={l.prestation_id}
-                      onChange={(e) => modifierLigne(idx, { prestation_id: e.target.value })}
-                    >
-                      {prestations.map((p) => (
-                        <option key={p.id} value={p.id}>{p.nom}</option>
-                      ))}
-                    </Select>
+                    <div className="flex flex-col md:flex-row md:items-start gap-3">
+                      <div className="md:w-1/2">
+                        <span className="block text-xs font-medium text-slate-500 mb-1.5">Couleur de l'article</span>
+                        <ColorPalette
+                          selected={l.couleur}
+                          onSelect={(c) => modifierLigne(idx, { couleur: c })}
+                        />
+                      </div>
+                      <div className="md:w-1/2">
+                        <span className="block text-xs font-medium text-slate-500 mb-1.5">Prestation</span>
+                        <Select
+                          value={l.prestation_id}
+                          onChange={(e) => modifierLigne(idx, { prestation_id: e.target.value })}
+                        >
+                          {prestations.map((p) => (
+                            <option key={p.id} value={p.id}>{p.nom}</option>
+                          ))}
+                        </Select>
+                      </div>
+                    </div>
                     <div className="grid grid-cols-3 gap-2 items-end">
                       <Input
                         label="Qté"

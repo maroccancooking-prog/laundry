@@ -277,6 +277,7 @@ export async function creerCommande(input: {
     prix_unitaire: l.prix_unitaire,
     quantite: l.quantite,
     reserves: l.reserves || null,
+    couleur: l.couleur || null,
     statut: 'recu',
   }));
   const { error: errLignes } = await supabase

@@ -7,6 +7,7 @@
 - Tarifs page supports exporting the price matrix as **CSV or PDF** from the page header.
 - Article creation uses a **matrix-style price input**: one price field per prestation; all filled prices saved in one go.
 - Also has an **order/deposit creation page** (« Nouveau dépôt ») with a section « 2. Articles & prestations » where each order line pairs an article with a prestation; price auto-updates from the selected combination.
+- Order lines now also capture an optional **color** per article, stored on the order line in Supabase; color shows on the printed ticket (« 2x Chemise (Lavage-repassage) - Blanc ») and in order detail (« Couleur : Blanc »).
 
 ## Brand personality & voice
 
@@ -20,15 +21,18 @@
 - Empty states offer a button opening the corresponding creation form (custom event listener).
 - Article form: name + photo, then « Prix par prestation (MAD) » block with one labeled input per prestation; empty fields ignored; submit disabled until ≥1 price.
 - Export menu: « Exporter » opens small CSV/PDF menu, closes on outside click/Escape, disabled when no data. CSV: immediate Excel-compatible download, French number formatting. PDF: print-optimized view via browser "Save as PDF", auto landscape if >6 prestations, popup-blocked message if needed.
-- **Order page article selection is now a clickable photo grid** (replaced a dropdown/modal picker): article thumbnails per order line, click to select; selected shows green highlight with a checkmark; article name shown above the line; prestation still chosen via a list below. Fallback clothing icon for articles without photo. Responsive: ~3 thumbnails mobile → up to 6 on large screens; hover lift + photo zoom.
+- **Order page article selection is a clickable photo grid** per order line: article thumbnails, click to select; selected shows green highlight with a checkmark; article name shown above the line. Fallback clothing icon when no photo. Responsive: ~3 thumbnails mobile → up to 6 on large screens; hover lift + photo zoom.
+- **Color palette per order line** (below the article grid, left side; prestation list on the right): 16 common pressing colors (blanc, noir, gris, beige, bleu, bleu ciel, marine, vert, rouge, bordeaux, rose, violet, jaune, orange, marron, kaki) as **square swatches, 2 rows × 8**. Click to select (green border + checkmark), click again to deselect; color name displayed below. On large screens palette sits under the article list, per user preference. Color choice is optional.
 - Buttons component supports a `sm` size variant.
 
 ## Decisions, constraints & rationale
 
 - Prices stored as article+prestation pairs in Supabase; matrix and forms are presentational/input layers over the same data.
-- User prefers **visual/grid or per-item patterns over dropdown-based selection** for picking and pricing (Tarifs matrix, article form, and now order-page article selection).
+- Order line color persisted via a Supabase column (schema migration added).
+- User prefers **visual/grid or per-item patterns over dropdown-based selection** for picking and pricing (Tarifs matrix, article form, order-page article grid, color palette). User prefers **square** color swatch shape.
 - Modal-based article picker on the order page was removed as redundant once the inline grid was added.
 - Exports implemented without new dependencies (per `.bolt/prompt` global instructions); PDF relies on browser print.
+- Color is echoed in ticket and order detail so the choice is visible everywhere in the flow.
 
 ## Open questions & assumptions
 
@@ -36,4 +40,5 @@
 - Forms/order page communicate via custom event listeners — naming/flow to confirm if extended.
 - Assumed no bulk-edit or copy-column need yet.
 - PDF via print depends on user/browser cooperation; a real PDF library may be needed for finer control.
-- Users should add article photos for the new selection grid to render optimally; fallback icon behavior untested against real catalog.
+- Users should add article photos for the selection grid to render optimally; fallback icon behavior untested against real catalog.
+- Assumed color selection should remain optional (no enforcement) — not explicitly confirmed.

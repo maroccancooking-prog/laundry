@@ -87,6 +87,7 @@ export interface CommandeLigne {
   prix_unitaire: number;
   quantite: number;
   reserves: string | null;
+  couleur: string | null;
   statut: StatutLigne;
   created_at: string;
   article?: Article;
@@ -130,6 +131,7 @@ export interface LigneDraft {
   prix_unitaire: number;
   quantite: number;
   reserves: string;
+  couleur: string;
 }
 
 export interface RecuCarnet {
