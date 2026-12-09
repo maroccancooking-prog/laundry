@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import { Plus, X } from 'lucide-react';
+
 export const COULEURS: { nom: string; hex: string }[] = [
   { nom: 'Blanc', hex: '#FFFFFF' },
   { nom: 'Noir', hex: '#1A1A1A' },
@@ -17,6 +20,51 @@ export const COULEURS: { nom: string; hex: string }[] = [
   { nom: 'Kaki', hex: '#6B7250' },
 ];
 
+function CustomColorForm({
+  onConfirm,
+  onCancel,
+}: {
+  onConfirm: (nom: string, hex: string) => void;
+  onCancel: () => void;
+}) {
+  const [nom, setNom] = useState('');
+  const [hex, setHex] = useState('#808080');
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-teal-200 bg-teal-50/50 p-2">
+      <input
+        type="color"
+        value={hex}
+        onChange={(e) => setHex(e.target.value)}
+        className="h-8 w-8 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+        aria-label="Choisir la teinte"
+      />
+      <input
+        value={nom}
+        onChange={(e) => setNom(e.target.value)}
+        placeholder="Nom (ex : Turquoise)"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-200 focus:border-teal-500"
+      />
+      <button
+        type="button"
+        onClick={() => nom.trim() && onConfirm(nom.trim(), hex)}
+        disabled={!nom.trim()}
+        className="rounded-md bg-teal-600 px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-40"
+      >
+        Ajouter
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        aria-label="Annuler"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
 export function ColorPalette({
   selected,
   onSelect,
@@ -24,6 +72,11 @@ export function ColorPalette({
   selected: string;
   onSelect: (couleur: string) => void;
 }) {
+  const [showCustom, setShowCustom] = useState(false);
+  const [customs, setCustoms] = useState<{ nom: string; hex: string }[]>([]);
+
+  const customSelection = customs.find((c) => c.nom === selected);
+
   return (
     <div>
       <div className="grid grid-cols-8 gap-1.5 max-w-xs">
@@ -60,7 +113,76 @@ export function ColorPalette({
             </button>
           );
         })}
+        <button
+          type="button"
+          title="Couleur personnalisée"
+          aria-label="Ajouter une couleur personnalisée"
+          onClick={() => setShowCustom((v) => !v)}
+          className={`flex aspect-square items-center justify-center rounded-md border border-dashed transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+            showCustom || customSelection
+              ? 'border-teal-600 bg-teal-50 text-teal-700'
+              : 'border-slate-300 bg-slate-50 text-slate-400 hover:scale-110 hover:border-slate-400 hover:text-slate-600'
+          }`}
+        >
+          <Plus className="h-3.5 w-3.5" />
+        </button>
       </div>
+
+      {showCustom && (
+        <CustomColorForm
+          onConfirm={(nom, hex) => {
+            if (!customs.some((c) => c.nom === nom)) {
+              setCustoms((prev) => [...prev, { nom, hex }]);
+            }
+            onSelect(nom);
+            setShowCustom(false);
+          }}
+          onCancel={() => setShowCustom(false)}
+        />
+      )}
+
+      {customs.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          {customs.map((c) => {
+            const isSel = selected === c.nom;
+            return (
+              <span
+                key={c.nom}
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium transition-colors ${
+                  isSel
+                    ? 'border-teal-600 bg-teal-50 text-teal-800'
+                    : 'border-slate-200 bg-white text-slate-600'
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-pressed={isSel}
+                  onClick={() => onSelect(isSel ? '' : c.nom)}
+                  className="flex items-center gap-1"
+                >
+                  <span
+                    className="h-3.5 w-3.5 rounded-sm border border-slate-300"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                  {c.nom}
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Retirer ${c.nom}`}
+                  onClick={() => {
+                    setCustoms((prev) => prev.filter((x) => x.nom !== c.nom));
+                    if (isSel) onSelect('');
+                  }}
+                  className="text-slate-400 hover:text-rose-600"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            );
+          })}
+        </div>
+      )}
+
       {selected ? (
         <span className="text-xs font-medium text-slate-600 mt-1.5 inline-block">
           Couleur : {selected}
