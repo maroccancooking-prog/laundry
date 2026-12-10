@@ -171,7 +171,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
         prix_unitaire: prixPour(a.id, p.id),
         quantite: 1,
         reserves: '',
-        couleur: '',
+        couleurs: [],
       },
     ]);
   }
@@ -183,6 +183,25 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
       next[idx].prix_unitaire = prixPour(next[idx].article_id, next[idx].prestation_id);
     }
     setLignes(next);
+  }
+
+  function basculerCouleur(idx: number, couleur: string) {
+    const l = lignes[idx];
+    const max = l.quantite;
+    const dejaLa = l.couleurs.includes(couleur);
+    if (dejaLa) {
+      modifierLigne(idx, { couleurs: l.couleurs.filter((c) => c !== couleur) });
+    } else if (l.couleurs.length < max) {
+      modifierLigne(idx, { couleurs: [...l.couleurs, couleur] });
+    }
+  }
+
+  function ajusterQuantite(idx: number, valeur: number) {
+    const qte = Math.max(1, valeur);
+    const l = lignes[idx];
+    const patch: Partial<LigneDraft> = { quantite: qte };
+    if (l.couleurs.length > qte) patch.couleurs = l.couleurs.slice(0, qte);
+    modifierLigne(idx, patch);
   }
 
   function supprimerLigne(idx: number) {
@@ -229,7 +248,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
         urgence,
         notes: notes.trim() || null,
         remise: remiseVal,
-        lignes,
+        lignes: lignes.map((l) => ({ ...l, couleur: l.couleurs.join(', ') })),
       });
       if (payementInitial && payementInitial.montant > 0) {
         await encaisserPaiement({
@@ -447,10 +466,13 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                     />
                     <div className="flex flex-col md:flex-row md:items-start gap-3">
                       <div className="md:w-1/2">
-                        <span className="block text-xs font-medium text-slate-500 mb-1.5">Couleur de l'article</span>
+                        <span className="block text-xs font-medium text-slate-500 mb-1.5">
+                          Couleurs ({l.couleurs.length}/{l.quantite})
+                        </span>
                         <ColorPalette
-                          selected={l.couleur}
-                          onSelect={(c) => modifierLigne(idx, { couleur: c })}
+                          selectedColors={l.couleurs}
+                          max={l.quantite}
+                          onToggle={(c) => basculerCouleur(idx, c)}
                         />
                       </div>
                       <div className="md:w-1/2">
@@ -471,7 +493,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                         type="number"
                         min="1"
                         value={l.quantite}
-                        onChange={(e) => modifierLigne(idx, { quantite: Math.max(1, parseInt(e.target.value) || 1) })}
+                        onChange={(e) => ajusterQuantite(idx, parseInt(e.target.value) || 1)}
                       />
                       <Input
                         label="Prix unit."

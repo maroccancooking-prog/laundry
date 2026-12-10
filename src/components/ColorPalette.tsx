@@ -74,11 +74,13 @@ function CustomColorForm({
 }
 
 export function ColorPalette({
-  selected,
-  onSelect,
+  selectedColors,
+  max,
+  onToggle,
 }: {
-  selected: string;
-  onSelect: (couleur: string) => void;
+  selectedColors: string[];
+  max: number;
+  onToggle: (couleur: string) => void;
 }) {
   const [showCustom, setShowCustom] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -90,6 +92,8 @@ export function ColorPalette({
       .catch(() => setCustoms([]));
   }, []);
 
+  const complet = selectedColors.length >= max;
+
   async function ajouterCustom(nom: string, hex: string) {
     setSaving(true);
     try {
@@ -98,7 +102,7 @@ export function ColorPalette({
         const others = prev.filter((x) => x.nom !== c.nom);
         return [...others, c];
       });
-      onSelect(c.nom);
+      onToggle(c.nom);
       setShowCustom(false);
     } catch {
       setShowCustom(false);
@@ -109,7 +113,7 @@ export function ColorPalette({
 
   async function retirerCustom(c: CouleurPersonnalisee) {
     setCustoms((prev) => prev.filter((x) => x.id !== c.id));
-    if (selected === c.nom) onSelect('');
+    if (selectedColors.includes(c.nom)) onToggle(c.nom);
     try {
       await supprimerCouleurPersonnalisee(c.id);
     } catch {
@@ -117,24 +121,30 @@ export function ColorPalette({
     }
   }
 
+  function swatchClass(isSel: boolean) {
+    return `relative aspect-square rounded-md border transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+      isSel
+        ? 'border-teal-600 ring-2 ring-teal-500 ring-offset-1'
+        : 'border-slate-300 hover:scale-110 hover:border-slate-400'
+    }`;
+  }
+
   return (
     <div>
       <div className="grid grid-cols-8 gap-1.5 max-w-xs">
         {COULEURS.map((c) => {
-          const isSel = selected === c.nom;
+          const isSel = selectedColors.includes(c.nom);
+          const bloque = !isSel && complet;
           return (
             <button
               key={c.nom}
               type="button"
-              title={c.nom}
+              title={bloque ? `Maximum ${max} couleur${max > 1 ? 's' : ''} pour ${max} article${max > 1 ? 's' : ''}` : c.nom}
               aria-label={c.nom}
               aria-pressed={isSel}
-              onClick={() => onSelect(isSel ? '' : c.nom)}
-              className={`relative aspect-square rounded-md border transition-all duration-150 active:scale-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
-                isSel
-                  ? 'border-teal-600 ring-2 ring-teal-500 ring-offset-1'
-                  : 'border-slate-300 hover:scale-110 hover:border-slate-400'
-              }`}
+              disabled={bloque}
+              onClick={() => onToggle(c.nom)}
+              className={`${swatchClass(isSel)} ${bloque ? 'opacity-30 cursor-not-allowed' : ''}`}
               style={{ backgroundColor: c.hex }}
             >
               {isSel && (
@@ -179,7 +189,7 @@ export function ColorPalette({
       {customs.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
           {customs.map((c) => {
-            const isSel = selected === c.nom;
+            const isSel = selectedColors.includes(c.nom);
             return (
               <span
                 key={c.id}
@@ -192,7 +202,7 @@ export function ColorPalette({
                 <button
                   type="button"
                   aria-pressed={isSel}
-                  onClick={() => onSelect(isSel ? '' : c.nom)}
+                  onClick={() => onToggle(c.nom)}
                   className="flex items-center gap-1"
                 >
                   <span
@@ -215,12 +225,14 @@ export function ColorPalette({
         </div>
       )}
 
-      {selected ? (
+      {selectedColors.length > 0 ? (
         <span className="text-xs font-medium text-slate-600 mt-1.5 inline-block">
-          Couleur : {selected}
+          {selectedColors.length}/{max} couleur{selectedColors.length > 1 ? 's' : ''} : {selectedColors.join(', ')}
         </span>
       ) : (
-        <span className="text-xs text-slate-400 mt-1.5 inline-block">Aucune couleur sélectionnée</span>
+        <span className="text-xs text-slate-400 mt-1.5 inline-block">
+          Sélectionnez jusqu'à {max} couleur{max > 1 ? 's' : ''} (une par article)
+        </span>
       )}
     </div>
   );

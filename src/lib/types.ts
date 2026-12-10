@@ -131,7 +131,7 @@ export interface LigneDraft {
   prix_unitaire: number;
   quantite: number;
   reserves: string;
-  couleur: string;
+  couleurs: string[];
 }
 
 export interface RecuCarnet {
