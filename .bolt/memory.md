@@ -9,7 +9,8 @@
 - **Order/deposit creation page** (« Nouveau dépôt ») with a section « 2. Articles & prestations » where each order line pairs an article with a prestation; price auto-updates from the selected combination.
 - Order lines capture **colors** per article; colors show on the printed ticket and in order detail (« Couleur : Blanc »).
 - **Persistent custom colors**: users can add frequently used clothing colors to a permanent list (Supabase-backed).
-- **Multi-color selection tied to quantity**: an order line with quantity N (e.g. 3 chemises) allows selecting up to N different colors (e.g. « 2/3 couleurs : Blanc, Bleu »); ticket/detail list colors comma-separated.
+- **Multi-color selection tied to quantity**: an order line with quantity N allows selecting up to N different colors (e.g. « 2/3 couleurs : Blanc, Bleu »); ticket/detail list colors comma-separated.
+- Catalog includes Moroccan/North-African garments (Jalaba femme/homme, Kaftan, Jabadore, Dara3iya homme, Labssa 2 pièces) alongside standard items (Chemise, Costume, Manteau, Jacket doudoune, Foulard…).
 
 ## Brand personality & voice
 
@@ -21,29 +22,31 @@
 - Inline cell editing: click cell to enter price; Enter validates, Escape cancels; clearing a cell deletes the price. Defined prices = light green background, empty = gray with dash; legend + search above.
 - Empty states offer a button opening the corresponding creation form (custom event listener).
 - Export menu: « Exporter » opens CSV/PDF menu, closes on outside click/Escape, disabled when no data. CSV: Excel-compatible, French number formatting. PDF: print view via browser "Save as PDF", auto landscape if >6 prestations.
-- **Article selection is a clickable photo grid** per order line: green highlight + checkmark on selection, fallback clothing icon, responsive ~3 thumbnails mobile → 6 large screens, hover lift + zoom.
-- **Color palette per order line**: 16 standard pressing colors as **square swatches, 2 rows × 8**, below the article grid; prestation list on the right. Now supports **multi-selection up to the line quantity**; at max, remaining swatches are grayed/disabled; lowering quantity trims the selection. Counter like « 2/3 couleurs : Blanc, Bleu » shown below.
-- Custom colors appear as swatches below the standard grid; same behavior; an **×** removes from persistent list. Adding an existing name updates its tint.
+- **Article selection is a clickable photo grid** per order line: green highlight + checkmark, fallback clothing icon, responsive ~3 thumbnails mobile → 6 large screens, hover lift + zoom.
+- **Color palette per order line**: 16 standard colors as **square swatches, 2 rows × 8**; multi-selection capped at line quantity, excess swatches disabled, auto-trim on quantity decrease; counter « 2/3 couleurs : Blanc, Bleu » below.
+- Custom colors as swatches below the standard grid; **×** removes from persistent list; adding an existing name updates its tint.
 - Buttons component supports a `sm` size variant.
 
 ## Decisions, constraints & rationale
 
 - Prices stored as article+prestation pairs in Supabase; matrix and forms are presentational/input layers over the same data.
-- **Seed prices set at user request**: repassage 5 / lavage 10 for Chemise, Jupe, Pantalon, T-shirt; Costume 2 pièces 10/20; Manteau 6/15; Robe 6/15; Couverture lavage 25. Pre-existing conflicting prices (Chemise repassage 8, Pantalon repassage 10, Couverture lavage 40) were overwritten to match; other prestations keep existing prices.
-- Multi-color selection capped at line quantity; ticket and order detail display comma-separated colors so all choices remain visible.
-- Custom colors persisted in a **dedicated Supabase table**; line colors persisted via a Supabase column (migration added).
+- **Seeded catalog prices** (user-requested / indicative): original seeds — repassage 5 / lavage 10 for Chemise, Jupe, Pantalon, T-shirt; Costume 2 pièces 10/20; Manteau 6/15; Robe 6/15; Couverture lavage 25. Later added 8 articles with photos via migration — Jalaba femme, Jalaba homme, Dara3iya homme: Lavage 15 / Repassage 8 / Sec 30; Kaftan: Sec 60 / Repassage 15; Jabadore: Lavage 20 / Sec 50; Jacket doudoune: Lavage 25 / Sec 40; Foulard: Lavage 5 / Repassage 3; Labssa 2 pièces: Lavage 20 / Repassage 10 / Sec 40. Users can adjust in the matrix.
+- New articles added **purely via DB migration** — no code change needed; matrix and photo grid read from Supabase.
+- Multi-color selection capped at line quantity; ticket and detail show comma-separated colors.
+- Custom colors persisted in a **dedicated Supabase table**; line colors via a Supabase column (migration added).
 - User prefers **visual/grid or per-item patterns over dropdowns** and **square** color swatches.
 - Modal-based article picker removed as redundant once the inline grid was added.
-- Exports implemented without new dependencies (per `.bolt/prompt` global instructions); PDF relies on browser print.
+- Exports implemented without new dependencies (per `.bolt/prompt`); PDF relies on browser print.
 - Custom colors are additive alongside the 16 standard ones.
 
 ## Open questions & assumptions
 
 - **Article editing (existing articles + prices) does not exist yet** — proposed; pending confirmation.
-- Multi-color behavior assumed to apply per line (not across lines); per-article color assignment (which color goes to which physical item) is not distinguished.
-- Behavior when no quantity >1 set or quantity changes mid-selection assumed handled by auto-trim — not explicitly validated with user.
+- Multi-color behavior applies per line; per-article color assignment (which color maps to which physical item) is not distinguished.
+- Auto-trim on quantity change assumed handled — not explicitly validated with user.
 - Forms/order page communicate via custom event listeners — naming/flow to confirm if extended.
-- PDF via print depends on user/browser cooperation; a real PDF library may be needed for finer control.
-- Users should add article photos for the selection grid; fallback icon behavior untested against real catalog.
+- PDF via print depends on browser; a real PDF library may be needed for finer control.
+- Seeded prices for the 8 new articles are indicative; user may adjust.
+- Foulard has no Nettoyage à sec price — omission intentional or oversight unconfirmed.
 - Color selection remains optional (no enforcement) — not explicitly confirmed.
 - Custom colors assumed global (not per-user/per-location) — not confirmed.
