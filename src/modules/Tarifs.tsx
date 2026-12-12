@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Grid3x3, Plus, Trash2, Shirt, Sparkles, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { Grid3x3, Plus, Trash2, Shirt, Sparkles, Download, FileSpreadsheet, FileText, Layers } from 'lucide-react';
 import { exportTarifsCsv, exportTarifsPdf } from '@/lib/export';
 import {
   Button,
@@ -16,7 +16,8 @@ import {
   fetchTarifs,
 } from '@/lib/api';
 import { ArticleForm } from '@/components/ArticleForm';
-import { Article, Prestation, Tarif } from '@/lib/types';
+import { ArticleOptionsManager } from '@/components/ArticleOptionsManager';
+import { Article, ArticleOption, Prestation, Tarif } from '@/lib/types';
 import { formatMAD } from '@/lib/format';
 
 export function Tarifs() {
@@ -323,12 +324,22 @@ function ArticlesTab({
   onChanged: () => void;
 }) {
   const [showForm, setShowForm] = useState(false);
+  const [optionsFor, setOptionsFor] = useState<{ article: Article; options: ArticleOption[] } | null>(null);
 
   useEffect(() => {
     const open = () => setShowForm(true);
     document.addEventListener('open-article-form', open);
     return () => document.removeEventListener('open-article-form', open);
   }, []);
+
+  async function ouvrirOptions(a: Article) {
+    const { data } = await supabase
+      .from('article_options')
+      .select('*')
+      .eq('article_id', a.id)
+      .order('nom');
+    setOptionsFor({ article: a, options: data ?? [] });
+  }
 
   async function supprimer(id: string) {
     if (!confirm('Supprimer cet article ? Les tarifs associés seront aussi supprimés.')) return;
@@ -350,18 +361,26 @@ function ArticlesTab({
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {articles.map((a) => (
-            <Card key={a.id} className="p-4 flex items-start justify-between">
-              <div>
-                <div className="font-semibold text-slate-800">{a.nom}</div>
-                {a.description && (
-                  <div className="text-sm text-slate-500 mt-1">{a.description}</div>
-                )}
+            <Card key={a.id} className="p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="font-semibold text-slate-800">{a.nom}</div>
+                  {a.description && (
+                    <div className="text-sm text-slate-500 mt-1">{a.description}</div>
+                  )}
+                </div>
+                <button
+                  onClick={() => supprimer(a.id)}
+                  className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
               <button
-                onClick={() => supprimer(a.id)}
-                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg"
+                onClick={() => ouvrirOptions(a)}
+                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 py-1.5 text-xs font-medium text-slate-600 transition-colors hover:border-teal-400 hover:text-teal-700 hover:bg-teal-50"
               >
-                <Trash2 className="w-4 h-4" />
+                <Layers className="w-3.5 h-3.5" /> Gérer les options
               </button>
             </Card>
           ))}
@@ -375,6 +394,14 @@ function ArticlesTab({
             setShowForm(false);
             onChanged();
           }}
+        />
+      )}
+      {optionsFor && (
+        <ArticleOptionsManager
+          article={optionsFor.article}
+          initialOptions={optionsFor.options}
+          onClose={() => setOptionsFor(null)}
+          onChanged={onChanged}
         />
       )}
     </>

@@ -44,6 +44,15 @@ export interface Article {
   created_at: string;
 }
 
+export interface ArticleOption {
+  id: string;
+  article_id: string;
+  nom: string;
+  description: string | null;
+  image_url: string | null;
+  created_at: string;
+}
+
 export interface Prestation {
   id: string;
   nom: string;
@@ -83,6 +92,8 @@ export interface CommandeLigne {
   id: string;
   commande_id: string;
   article_id: string;
+  article_option_id: string | null;
+  article_option_nom: string | null;
   prestation_id: string;
   prix_unitaire: number;
   quantite: number;
@@ -127,6 +138,8 @@ export interface Depense {
 
 export interface LigneDraft {
   article_id: string;
+  article_option_id: string;
+  article_option_nom: string;
   prestation_id: string;
   prix_unitaire: number;
   quantite: number;

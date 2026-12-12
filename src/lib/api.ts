@@ -12,6 +12,7 @@ import {
   Prestation,
   RecuCarnet,
   Tarif,
+  ArticleOption,
 } from './types';
 
 export async function fetchArticles(): Promise<Article[]> {
@@ -128,14 +129,69 @@ export async function fetchTarifs(): Promise<Tarif[]> {
   return data ?? [];
 }
 
-export async function fetchClients(): Promise<Client[]> {
+export async function fetchArticleOptions(articleId: string): Promise<ArticleOption[]> {
   const { data, error } = await supabase
-    .from('clients')
+    .from('article_options')
     .select('*')
-    .order('created_at', { ascending: false });
+    .eq('article_id', articleId)
+    .order('nom');
   if (error) throw error;
   return data ?? [];
 }
+
+export async function creerArticleOption(input: {
+  article_id: string;
+  nom: string;
+  description?: string | null;
+  image_url?: string | null;
+}): Promise<ArticleOption> {
+  const { data, error } = await supabase
+    .from('article_options')
+    .insert({
+      article_id: input.article_id,
+      nom: input.nom,
+      description: input.description || null,
+      image_url: input.image_url || null,
+    })
+    .select('*')
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function modifierArticleOption(
+  id: string,
+  patch: { nom?: string; description?: string | null; image_url?: string | null }
+): Promise<void> {
+  const { error } = await supabase
+    .from('article_options')
+    .update({
+      ...(patch.nom !== undefined ? { nom: patch.nom } : {}),
+      ...(patch.description !== undefined ? { description: patch.description } : {}),
+      ...(patch.image_url !== undefined ? { image_url: patch.image_url } : {}),
+    })
+    .eq('id', id);
+  if (error) throw error;
+}
+
+export async function supprimerArticleOption(id: string): Promise<void> {
+  const { error } = await supabase.from('article_options').delete().eq('id', id);
+  if (error) throw error;
+}
+
+export async function uploadArticleOptionPhoto(file: File): Promise<string> {
+  const extension = PHOTO_EXTENSIONS[file.type];
+  if (!extension) throw new Error('Format de photo non accepté (JPEG, PNG ou WebP)');
+  const path = `${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from('article-option-photos')
+    .upload(path, file, { contentType: file.type, cacheControl: '31536000' });
+  if (error) throw error;
+  const { data } = supabase.storage.from('article-option-photos').getPublicUrl(path);
+  return data.publicUrl;
+}
+
+export async function fetchClients(): Promise<Client[]> {
 
 export async function searchClients(q: string): Promise<Client[]> {
   const { data, error } = await supabase
@@ -312,11 +368,13 @@ export async function creerCommande(input: {
   const lignes = input.lignes.map((l) => ({
     commande_id: commande.id,
     article_id: l.article_id,
+    article_option_id: l.article_option_id || null,
+    article_option_nom: l.article_option_nom || null,
     prestation_id: l.prestation_id,
     prix_unitaire: l.prix_unitaire,
     quantite: l.quantite,
     reserves: l.reserves || null,
-    couleur: l.couleur || null,
+    couleur: l.couleurs.join(', ') || null,
     statut: 'recu',
   }));
   const { error: errLignes } = await supabase
