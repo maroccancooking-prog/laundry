@@ -192,6 +192,13 @@ export async function uploadArticleOptionPhoto(file: File): Promise<string> {
 }
 
 export async function fetchClients(): Promise<Client[]> {
+  const { data, error } = await supabase
+    .from('clients')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
 
 export async function searchClients(q: string): Promise<Client[]> {
   const { data, error } = await supabase

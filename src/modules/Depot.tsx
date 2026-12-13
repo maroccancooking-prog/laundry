@@ -34,6 +34,7 @@ import {
   encaisserPaiement,
 } from '@/lib/api';
 import { ArticlePhotoGrid } from '@/components/ArticlePicker';
+import { ArticleOptionModal } from '@/components/ArticleOptionPicker';
 import { ColorPalette } from '@/components/ColorPalette';
 import { Article, Client, LigneDraft, Prestation, RecuCarnet, Tarif } from '@/lib/types';
 import { formatMAD } from '@/lib/format';
@@ -63,6 +64,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
   const [remise, setRemise] = useState('');
 
   const [showPaiement, setShowPaiement] = useState(false);
+  const [optionPour, setOptionPour] = useState<{ idx: number; article: Article } | null>(null);
   const [commandeId, setCommandeId] = useState<string | null>(null);
   const [ticketData, setTicketData] = useState<any>(null);
   const [saving, setSaving] = useState(false);
@@ -167,6 +169,8 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
       ...lignes,
       {
         article_id: a.id,
+        article_option_id: '',
+        article_option_nom: '',
         prestation_id: p.id,
         prix_unitaire: prixPour(a.id, p.id),
         quantite: 1,
@@ -174,6 +178,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
         couleurs: [],
       },
     ]);
+    setOptionPour({ idx: lignes.length, article: a });
   }
 
   function modifierLigne(idx: number, patch: Partial<LigneDraft>) {
@@ -248,7 +253,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
         urgence,
         notes: notes.trim() || null,
         remise: remiseVal,
-        lignes: lignes.map((l) => ({ ...l, couleur: l.couleurs.join(', ') })),
+        lignes,
       });
       if (payementInitial && payementInitial.montant > 0) {
         await encaisserPaiement({
@@ -451,6 +456,9 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-slate-800">
                         {articles.find((a) => a.id === l.article_id)?.nom ?? 'Article'}
+                        {l.article_option_nom && (
+                          <span className="ml-1.5 text-xs font-medium text-teal-700">· {l.article_option_nom}</span>
+                        )}
                       </span>
                       <button
                         onClick={() => supprimerLigne(idx)}
@@ -462,7 +470,7 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
                     <ArticlePhotoGrid
                       articles={articles}
                       selectedId={l.article_id}
-                      onSelect={(a) => modifierLigne(idx, { article_id: a.id })}
+                      onSelect={(a) => setOptionPour({ idx, article: a })}
                     />
                     <div className="flex flex-col md:flex-row md:items-start gap-3">
                       <div className="md:w-1/2">
@@ -614,6 +622,21 @@ export function Depot({ setPage }: { setPage: (p: Page) => void }) {
             setClient(c);
             setShowNewClient(false);
           }}
+        />
+      )}
+
+      {optionPour && lignes[optionPour.idx] && (
+        <ArticleOptionModal
+          article={optionPour.article}
+          onSelect={(o) => {
+            modifierLigne(optionPour.idx, {
+              article_id: optionPour.article.id,
+              article_option_id: o?.id ?? '',
+              article_option_nom: o?.nom ?? '',
+            });
+            setOptionPour(null);
+          }}
+          onClose={() => setOptionPour(null)}
         />
       )}
 

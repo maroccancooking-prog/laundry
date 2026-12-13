@@ -210,6 +210,7 @@ function CommandeDetail({
                 <div>
                   <div className="font-medium text-slate-700">
                     {l.quantite}x {l.article?.nom}
+                    {l.article_option_nom ? ` (${l.article_option_nom})` : ''}
                   </div>
                   <div className="text-xs text-slate-500">
                     {l.prestation?.nom}

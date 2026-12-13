@@ -62,7 +62,8 @@ export function Ticket({
           <div key={i}>
             <div className="flex justify-between">
               <span className="truncate pr-2">
-                {l.quantite}x {l.article?.nom} ({l.prestation?.nom})
+                {l.quantite}x {l.article?.nom}
+                {l.article_option_nom ? ` (${l.article_option_nom})` : ''} ({l.prestation?.nom})
                 {l.couleur ? ` - ${l.couleur}` : ''}
               </span>
               <span>{formatMAD(l.prix_unitaire * l.quantite)}</span>
